@@ -51,7 +51,7 @@ def collect_data():
 
     # low quality samples (selected by collecting samples to
     # which the trained model assigned very low likelihood)
-    blacklist = set(np.load('data/blacklist.npy'))
+    blacklist = set(np.load('data/blacklist.npy', allow_pickle=True))  # fix: allow_pickle
 
     stroke_fnames, transcriptions, writer_ids = [], [], []
     for i, fname in enumerate(fnames):
@@ -73,8 +73,10 @@ def collect_data():
         if not line_stroke_fnames:
             continue
 
-        original_dir = head.replace('ascii', 'original')
+        original_dir = head.replace('ascii', 'original', 1)
         original_xml = os.path.join(original_dir, 'strokes' + last_letter + '.xml')
+        if not os.path.isfile(original_xml):
+            continue
         tree = ElementTree.parse(original_xml)
         root = tree.getroot()
 
@@ -85,7 +87,8 @@ def collect_data():
             writer_id = int('0')
 
         ascii_sequences = get_ascii_sequences(fname)
-        assert len(ascii_sequences) == len(line_stroke_fnames)
+        if len(ascii_sequences) != len(line_stroke_fnames):
+            continue
 
         for ascii_seq, line_stroke_fname in zip(ascii_sequences, line_stroke_fnames):
             if line_stroke_fname in blacklist:
@@ -108,7 +111,7 @@ if __name__ == '__main__':
     c = np.zeros([len(stroke_fnames), drawing.MAX_CHAR_LEN], dtype=np.int8)
     c_len = np.zeros([len(stroke_fnames)], dtype=np.int8)
     w_id = np.zeros([len(stroke_fnames)], dtype=np.int16)
-    valid_mask = np.zeros([len(stroke_fnames)], dtype=np.bool)
+    valid_mask = np.zeros([len(stroke_fnames)], dtype=bool)  # fix: np.bool → bool
 
     for i, (stroke_fname, c_i, w_id_i) in enumerate(zip(stroke_fnames, transcriptions, writer_ids)):
         if i % 200 == 0:
